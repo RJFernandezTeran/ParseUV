@@ -5,6 +5,7 @@ Tests for batch processing, CLI entry points, lazy PyQt6 loading, and offscreen 
 from __future__ import annotations
 
 import os
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -14,7 +15,23 @@ import pytest
 
 from parseuv.batch import batch_process_folder, process_file
 from parseuv.cli import main as cli_main
-from tests.test_parser import _make_cary_binary
+
+
+def _make_cary_binary(n: int = 601, start: float = 800.0, end: float = 200.0) -> bytes:
+    """Build a minimal valid Cary DSW binary blob for batch/CLI tests."""
+    magic = b"Varian UV-VIS DSW"
+    header = bytearray(0x200)
+    header[0] = len(magic)
+    header[1 : 1 + len(magic)] = magic
+    struct.pack_into("<f", header, 0x5D, end)
+    struct.pack_into("<f", header, 0x61, start)
+    struct.pack_into("<i", header, 0x6D, n)
+
+    pad = bytes(256)
+    step = (end - start) / (n - 1)
+    pts = b"".join(struct.pack("<ff", start + step * i, 0.5 + 0.05 * (i % 20)) for i in range(n))
+    return bytes(header) + pad + pts
+
 
 # ---------------------------------------------------------------------------
 # Lazy GUI import verification

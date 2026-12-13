@@ -4,8 +4,13 @@
 # Binary files
 *.BSW binary
 *.DSW binary
+*.SPC binary
+*.JWS binary
 *.bsw binary
 *.dsw binary
+*.spc binary
+*.jws binary
+*.ico binary
 *.png binary
 *.jpg binary
 *.pdf binary
