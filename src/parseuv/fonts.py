@@ -44,19 +44,25 @@ def _find_miktex_heros() -> list[Path]:
         Path(r"C:\Program Files (x86)\MiKTeX"),
         home / "AppData" / "Local" / "Programs" / "MiKTeX",
         home / "AppData" / "Roaming" / "MiKTeX",
-        # TeX Live - common install paths
+        # TeX Live - Windows, Linux, and macOS paths
         Path(r"C:\texlive"),
         Path("/usr/share/texmf"),
         Path("/usr/local/texlive"),
+        Path("/Library/TeX/Root/texmf-dist/fonts"),
+        home / "Library" / "Fonts",
         home / "texlive",
     ]
     patterns = ["**/texgyreheros-*.otf", "**/texgyreheros-*.ttf"]
     found: list[Path] = []
+    seen_names: set[str] = set()
     for root in search_roots:
         if not root.exists():
             continue
         for pattern in patterns:
-            found.extend(root.glob(pattern))
+            for p in root.glob(pattern):
+                if p.name not in seen_names:
+                    seen_names.add(p.name)
+                    found.append(p)
     return found
 
 
@@ -79,8 +85,15 @@ def install_fonts() -> None:
 
     for src in fonts:
         dst = mpl_font_dir / src.name
-        shutil.copy2(src, dst)
-        print(f"  Copied: {src.name}")
+        try:
+            shutil.copy2(src, dst)
+            print(f"  Copied: {src.name}")
+        except PermissionError:
+            print(
+                f"Permission denied writing to '{mpl_font_dir}'.\n"
+                "Re-run with elevated permissions or copy the font files to your user font directory."
+            )
+            return
 
     # Clear font cache so Matplotlib picks up the new files.
     cache_dir = Path(matplotlib.get_cachedir())

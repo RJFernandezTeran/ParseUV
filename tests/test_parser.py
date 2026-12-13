@@ -19,6 +19,7 @@ from parseuv.style import apply_style, get_style_path
 # Helpers – synthetic data builders
 # ---------------------------------------------------------------------------
 
+
 def _make_wavelengths(start: float, end: float, n: int) -> list[float]:
     """Return a linearly-spaced wavelength list (start → end, inclusive)."""
     return [round(start + (end - start) * i / (n - 1), 3) for i in range(n)]
@@ -50,7 +51,7 @@ def _make_cary_binary(n: int = 601, start: float = 800.0, end: float = 200.0) ->
       spectral data   - n x (wavelength float LE, absorbance float LE)
     """
     magic = b"Varian UV-VIS DSW"
-    header = bytearray(0x200)           # 512-byte header blank slate
+    header = bytearray(0x200)  # 512-byte header blank slate
     header[0] = len(magic)
     header[1 : 1 + len(magic)] = magic
     struct.pack_into("<f", header, 0x5D, end)
@@ -62,7 +63,7 @@ def _make_cary_binary(n: int = 601, start: float = 800.0, end: float = 200.0) ->
 
     # Spectral data: wavelengths decrease from start → end
     pts = b""
-    step = (end - start) / (n - 1)          # negative for decreasing
+    step = (end - start) / (n - 1)  # negative for decreasing
     for i in range(n):
         wl = start + step * i
         ab = 0.5 + 0.05 * (i % 20)
@@ -74,6 +75,7 @@ def _make_cary_binary(n: int = 601, start: float = 800.0, end: float = 200.0) ->
 # ---------------------------------------------------------------------------
 # Spectrum class tests (pure Python, no file I/O)
 # ---------------------------------------------------------------------------
+
 
 class TestSpectrumClass:
     """Tests exercising the Spectrum data model directly."""
@@ -162,6 +164,7 @@ class TestSpectrumClass:
 # ---------------------------------------------------------------------------
 # CaryFile class tests – using a synthetic binary blob (no real file)
 # ---------------------------------------------------------------------------
+
 
 class TestCaryFileSynthetic:
     """
@@ -266,6 +269,7 @@ class TestCaryFileSynthetic:
 # CaryFile – multiple spectra (multi-spectrum BSW blob)
 # ---------------------------------------------------------------------------
 
+
 class TestCaryFileMultiSpectra:
     """Ensure multi-spectrum BSW blobs are correctly decoded."""
 
@@ -276,13 +280,13 @@ class TestCaryFileMultiSpectra:
         header = bytearray(0x200)
         header[0] = len(magic)
         header[1 : 1 + len(magic)] = magic
-        struct.pack_into("<f", header, 0x5D, 200.0)   # end_w
-        struct.pack_into("<f", header, 0x61, 800.0)   # start_w
+        struct.pack_into("<f", header, 0x5D, 200.0)  # end_w
+        struct.pack_into("<f", header, 0x61, 800.0)  # start_w
         struct.pack_into("<i", header, 0x6D, 601)
 
         def make_block(start, end, n):
             step = (end - start) / (n - 1)
-            block = bytes(256)   # title / padding area
+            block = bytes(256)  # title / padding area
             for i in range(n):
                 wl = start + step * i
                 ab = 0.3 + 0.01 * (i % 30)
@@ -297,7 +301,7 @@ class TestCaryFileMultiSpectra:
     def test_multiple_spectra(self, bsw_file):
         cf = CaryFile(bsw_file)
         assert cf.file_type == "BSW"
-        assert len(cf.spectra) >= 1       # at minimum one block parsed
+        assert len(cf.spectra) == 2
 
     def test_dataframe_shape(self, bsw_file):
         cf = CaryFile(bsw_file)
@@ -309,6 +313,7 @@ class TestCaryFileMultiSpectra:
 # ---------------------------------------------------------------------------
 # Spectrum – to_dataframe / merge behaviour (pure Spectrum objects)
 # ---------------------------------------------------------------------------
+
 
 class TestCaryFilePureSpectraContainer:
     """
@@ -328,14 +333,14 @@ class TestCaryFilePureSpectraContainer:
         wl = _make_wavelengths(800.0, 200.0, 50)
         cf.spectra = [
             Spectrum("Alpha", wl, [0.1 * i for i in range(50)]),
-            Spectrum("Beta",  wl, [0.2 * i for i in range(50)]),
+            Spectrum("Beta", wl, [0.2 * i for i in range(50)]),
             Spectrum("Gamma", wl, [0.3 * i for i in range(50)]),
         ]
         return cf
 
     def test_three_spectra_dataframe_columns(self, cary_file_with_spectra):
         df = cary_file_with_spectra.to_dataframe()
-        assert df.shape == (50, 4)   # Wavelength + Alpha + Beta + Gamma
+        assert df.shape == (50, 4)  # Wavelength + Alpha + Beta + Gamma
         assert set(df.columns) == {"Wavelength (nm)", "Alpha", "Beta", "Gamma"}
 
     def test_indexing_by_title(self, cary_file_with_spectra):
@@ -359,6 +364,7 @@ class TestCaryFilePureSpectraContainer:
 # Style module tests
 # ---------------------------------------------------------------------------
 
+
 class TestStyleModule:
     def test_get_style_path_regular(self):
         path = get_style_path("regular")
@@ -370,12 +376,13 @@ class TestStyleModule:
         assert path.name == "HLV_plt.mplstyle"
 
     def test_apply_style_does_not_raise(self):
-        apply_style("regular")   # should complete without error
+        apply_style("regular")  # should complete without error
 
 
 # ---------------------------------------------------------------------------
 # Edge-case / property tests
 # ---------------------------------------------------------------------------
+
 
 class TestEdgeCases:
     def test_spectrum_two_points_step(self):
